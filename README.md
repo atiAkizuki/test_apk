@@ -69,6 +69,7 @@ gradle wrapper --gradle-version 8.7
 | 后台监控 | 前台服务按间隔轮询，命中即发高优先级通知（带车次与席别摘要） |
 | 分流代理 | 可选 SOCKS5 / HTTP 代理，走标准 `Proxy` + `Proxy-Authorization` |
 | 配置持久化 | SharedPreferences（代理、间隔、席别、上次车站） |
+| **下单链路** | OrderApi：checkUser → submitOrderRequest → initDc → getPassengerDTOs → checkOrderInfo → getQueueCount → confirmSingleForQueue → queryOrderWaitTime → resultOrderForDcQueue；OrderScreen 逐步打日志，遇验证码回登录页人工过滑块 |
 
 ## 4. 关键接口
 
@@ -115,7 +116,7 @@ Headers:
 
 > 12306 改版时席别下标会平移，解析不对就调这张表；`TrainRow.seats` 是 `席别名 → 余票串`，值可能是 `有`、数字、`*`、`无`。
 
-### 4.3 下单链路（**未实现**，需要时按此扩展）
+### 4.3 下单链路（已实现：`data/OrderApi.kt` + `ui/OrderScreen.kt`）
 
 ```
 GET  /otn/leftTicket/init                      # 拿站点/初始化
@@ -163,3 +164,39 @@ POST /otn/confirmPassenger/resultOrderForDcQueue  # 出票结果
 
 仅供个人学习与自用（自己的 12306 账号）。接口来自 12306 公开 Web 端，
 请自行控制请求频率，别把账号跑进风控。
+
+## 9. CI 与签名
+
+`.github/workflows/android.yml`：
+
+| 步骤 | 说明 |
+|---|---|
+| Unit tests | `gradle :app:testDebugUnitTest`，覆盖 `leftTicket` 解析、席别映射、乘客串拼装、车站表解析（5 个用例） |
+| Lint | `gradle :app:lintDebug`，非阻塞（只看报告） |
+| Generate release keystore | CI 里用 `keytool` 现生成临时 keystore（别名 `release`，口令 `android`） |
+| Build | `assembleDebug` + `assembleRelease` 同时产出 |
+| Upload | artifact `apk`（两个 APK）+ `test-report` |
+
+本地构建时没有 `RELEASE_STORE_FILE` 环境变量 → release 自动回退成 debug 签名，保证能装；
+要出正式签名包就设：
+
+```bash
+export RELEASE_STORE_FILE=/path/to/release.keystore
+export RELEASE_STORE_PASSWORD=***
+export RELEASE_KEY_ALIAS=release
+export RELEASE_KEY_PASSWORD=***
+./gradlew :app:assembleRelease
+```
+
+> CI 生成的 keystore 是临时的，每次构建签名都不同：只适合内部安装测试；
+> 要长期升级覆盖安装，请自备 keystore 并放进 Secrets（`RELEASE_STORE_BASE64` + 解码步骤）。
+
+## 10. 下单流程的实测注意点
+
+1. `submitOrderRequest` 必须先于 `initDc`，否则 `initDc` 拿不到 `REPEAT_SUBMIT_TOKEN`；
+2. `checkOrderInfo` 返回 `ifShowPassCode=Y` 或 messages 里带“验证码”时，必须人工过滑块，
+   本工程会跳回登录页（同域 cookie 共享），过完再点提交；
+3. `getQueueCount` 只是展示排队人数，真正决定成败的是 `confirmSingleForQueue` 的 `submitStatus`；
+4. `queryOrderWaitTime` 返回 `waitTime<0` 表示失败，`orderId` 出现才算出票；
+5. 席别编码见 `SeatCode`：O=二等座、M=一等座、9=商务座、1=硬座、3=硬卧、4=软卧、5=无座；
+6. 一次提交多个乘车人时，`passengerTicketStr` 用 `_` 连接，`oldPassengerStr` 直接串接（尾缀 `1_`）。
