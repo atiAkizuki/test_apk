@@ -1,5 +1,6 @@
 package cn.bypass.ticket.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun QueryScreen(onLogin: () -> Unit, onSettings: () -> Unit) {
+fun QueryScreen(onLogin: () -> Unit, onSettings: () -> Unit, onSelect: (TrainRow, String) -> Unit) {
 
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -154,7 +155,7 @@ fun QueryScreen(onLogin: () -> Unit, onSettings: () -> Unit) {
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
             items(rows, key = { it.trainCode + it.startTime }) { row ->
-                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { onSelect(row, date) }) {
                     Column(modifier = Modifier.padding(10.dp)) {
                         Text(
                             "${row.trainCode}  ${row.startTime} → ${row.arriveTime}  ${row.duration}",
@@ -173,3 +174,5 @@ fun QueryScreen(onLogin: () -> Unit, onSettings: () -> Unit) {
         }
     }
 }
+
+

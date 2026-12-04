@@ -87,7 +87,7 @@ object TicketApi {
                     lastError = "$path 无响应"
                     continue
                 }
-                val parsed = runCatching { parse(body) }.getOrNull()
+                val parsed = runCatching { parseLeftTicket(body) }.getOrNull()
                 if (parsed == null || parsed.rows.isEmpty()) {
                     lastError = "$path 解析失败或结果为空"
                     continue
@@ -97,7 +97,7 @@ object TicketApi {
             error("查询失败：$lastError")
         }
 
-    private fun parse(body: String): Result {
+    internal fun parseLeftTicket(body: String): Result {
         val root: JsonObject = JsonParser.parseString(body).asJsonObject
         val data = root.getAsJsonObject("data") ?: error("响应缺少 data")
         val map = data.getAsJsonObject("map")
@@ -124,9 +124,12 @@ object TicketApi {
                 arriveTime = f[IDX_ARRIVE],
                 duration = f[IDX_DURATION],
                 seats = seats,
-                secretStr = f[IDX_SECRET]
+                secretStr = f[IDX_SECRET],
+                fromCode = fromCode,
+                toCode = toCode
             )
         }
         return Result(rows, "", rows.size)
     }
 }
+

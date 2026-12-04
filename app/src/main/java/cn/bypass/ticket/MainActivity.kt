@@ -16,11 +16,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import cn.bypass.ticket.data.TrainRow
 import cn.bypass.ticket.ui.LoginScreen
+import cn.bypass.ticket.ui.OrderScreen
 import cn.bypass.ticket.ui.QueryScreen
 import cn.bypass.ticket.ui.SettingsScreen
 
-enum class Screen { Login, Query, Settings }
+enum class Screen { Login, Query, Settings, Order }
 
 class MainActivity : ComponentActivity() {
 
@@ -31,19 +33,43 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme {
                 var screen by remember { mutableStateOf(Screen.Query) }
+                var orderRow by remember { mutableStateOf<TrainRow?>(null) }
+                var orderDate by remember { mutableStateOf("") }
+
                 Surface(modifier = Modifier.fillMaxSize()) {
                     when (screen) {
                         Screen.Login -> LoginScreen(
                             onDone = { screen = Screen.Query },
                             onCancel = { screen = Screen.Query }
                         )
+
                         Screen.Query -> QueryScreen(
                             onLogin = { screen = Screen.Login },
-                            onSettings = { screen = Screen.Settings }
+                            onSettings = { screen = Screen.Settings },
+                            onSelect = { row, date ->
+                                orderRow = row
+                                orderDate = date
+                                screen = Screen.Order
+                            }
                         )
+
                         Screen.Settings -> SettingsScreen(
                             onBack = { screen = Screen.Query }
                         )
+
+                        Screen.Order -> {
+                            val row = orderRow
+                            if (row == null) {
+                                screen = Screen.Query
+                            } else {
+                                OrderScreen(
+                                    row = row,
+                                    date = orderDate,
+                                    onBack = { screen = Screen.Query },
+                                    onNeedCaptcha = { screen = Screen.Login }
+                                )
+                            }
+                        }
                     }
                 }
             }

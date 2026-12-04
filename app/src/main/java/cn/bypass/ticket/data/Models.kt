@@ -15,7 +15,9 @@ data class TrainRow(
     val arriveTime: String,  // 13:28
     val duration: String,    // 04:28
     val seats: Map<String, String>, // 席别名 -> 余票（"有" 或 数字）
-    val secretStr: String = ""     // 下单时要用，未登录时为空
+    val secretStr: String = "",     // 下单时要用，未登录时为空
+    val fromCode: String = "",      // 出发站电报码
+    val toCode: String = ""         // 到达站电报码
 ) {
     /** 有票的席别摘要 */
     fun availableSeats(only: Set<String> = emptySet()): Map<String, String> =

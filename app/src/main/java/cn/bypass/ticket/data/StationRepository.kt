@@ -29,12 +29,12 @@ object StationRepository {
             if (!resp.isSuccessful) error("车站表下载失败 HTTP ${resp.code}")
             resp.body?.string() ?: error("车站表为空")
         }
-        val list = parse(text)
+        val list = parseStationJs(text)
         cached = list
         list
     }
 
-    private fun parse(js: String): List<Station> {
+    internal fun parseStationJs(js: String): List<Station> {
         val begin = js.indexOf('\'')
         val end = js.lastIndexOf('\'')
         if (begin < 0 || end <= begin) return emptyList()
@@ -67,3 +67,4 @@ object StationRepository {
             ?: list.firstOrNull { it.name.contains(q) }
     }
 }
+
