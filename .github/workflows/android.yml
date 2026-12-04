@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+env:
+  ANDROID_HOME: /usr/local/lib/android/sdk
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,8 +31,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub 的 ubuntu runner 自带 Android SDK，直接复用；
+      # android-actions/setup-android 会因为 sdkmanager "tools" 被移除而失败。
+      - name: Prepare Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME" || true
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
+          SDKMGR=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "sdkmanager=$SDKMGR"
+          if [ -n "$SDKMGR" ]; then
+            yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+            if [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
+              "$SDKMGR" "platforms;android-34" > /dev/null
+            fi
+            if [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+              "$SDKMGR" "build-tools;34.0.0" > /dev/null
+            fi
+          fi
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -37,7 +58,7 @@ jobs:
 
       - name: Build
         run: |
-          V=${{ github.event.inputs.variant }}
+          V="${{ github.event.inputs.variant }}"
           if [ -z "$V" ]; then V=debug; fi
           if [ "$V" = "release" ]; then
             gradle :app:assembleRelease --no-daemon --stacktrace
