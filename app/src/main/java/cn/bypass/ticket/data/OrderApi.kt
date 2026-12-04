@@ -197,10 +197,16 @@ object OrderApi {
         val ticketStr = people.joinToString("_") { it.ticketStr(seatCode) }
         val oldStr = people.joinToString("") { it.oldStr() }
         val passengerJson = people.joinToString(",") { p ->
-            """{"passenger_name":"${p.name}","passenger_id_type_code":"${p.idTypeCode}","""
-            + """"passenger_id_no":"${p.idNo}","mobile_no":"${p.mobile}","""
-            + """"passenger_type":"${p.passengerType}","passengerTicketStr":"${p.ticketStr(seatCode)}","""
-            + """"oldPassengerStr":"${p.oldStr()}"}"""
+            val ticket = p.ticketStr(seatCode)
+            val old = p.oldStr()
+            "{" +
+                "\"passenger_name\":\"${p.name}\"," +
+                "\"passenger_id_type_code\":\"${p.idTypeCode}\"," +
+                "\"passenger_id_no\":\"${p.idNo}\"," +
+                "\"mobile_no\":\"${p.mobile}\"," +
+                "\"passenger_type\":\"${p.passengerType}\"," +
+                "\"passengerTicketStr\":\"$ticket\"," +
+                "\"oldPassengerStr\":\"$old\"}"
         }.let { "[$it]" }
 
         val form = FormBody.Builder()
